@@ -67,7 +67,6 @@ Tied cookies are printed in the order they first appear in the log for that date
 - The file follows the format in the task: a `cookie,timestamp` header, then one `cookie,timestamp` row per line.
 - All timestamps are UTC (`+00:00`), as in the sample. The date is taken from the part of the timestamp before the `T`.
 - The whole file fits in memory.
-- Malformed rows are not handled. A row with fewer than two columns will raise an error.
 
 ## Complexity
 
