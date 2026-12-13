@@ -6,7 +6,7 @@ SAMPLE_LOG = Path(__file__).parent.parent / "cookie_log.csv"
 def test_reads_rows_and_skips_header():
     rows = read_cookie_log(SAMPLE_LOG)
 
-    assert len(rows) == 8
+    assert rows[0] == ["AtY0laUfhglK3lC7", "2018-12-09T14:19:00+00:00"]
 
 def test_stores_csv_in_dictionary():
     cleaned_data = read_cookie_log(SAMPLE_LOG)
