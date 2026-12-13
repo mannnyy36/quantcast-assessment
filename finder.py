@@ -19,9 +19,9 @@ def most_active_cookies(store, day):
         cookie_counts[cookie] = cookie_counts.get(cookie, 0) + 1
         max_count = max(cookie_counts[cookie], max_count)
 
-    for k, v in cookie_counts.items():
-        if v == max_count:
-            active_cookies.append(k)
+    for cookie, count in cookie_counts.items():
+        if count == max_count:
+            active_cookies.append(cookie)
 
     return active_cookies
     

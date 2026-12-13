@@ -10,7 +10,10 @@ def test_returns_days_cookies():
 
     assert result == ["SAZuXPGUrfbcn5UA", "4sMM2LxV07bPJzwf", "fbcn5UAVanZf6UtG"]
 
-
 def test_missing_date_raises():
     with pytest.raises(DateNotFoundError):
         most_active_cookies({}, "2020-01-01")
+
+def test_returns_single_most_active_cookie():
+    store = {"2018-12-09": ["A", "B", "A", "C"]}
+    assert most_active_cookies(store, "2018-12-09") == ["A"]
