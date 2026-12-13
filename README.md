@@ -1,86 +1,81 @@
-# Quantcast Most Active Cookie
+# Most Active Cookie
 
-A command-line solution to Quantcast’s Most Active Cookie coding assessment. Given a cookie log and a date, the program reports the cookie or cookies recorded most often on that date.
-
-## Assessment requirements
-
-- Read a CSV cookie log containing a cookie identifier and timestamp.
-- Accept the log file path and a date to analyse.
-- Count each cookie’s appearances on that date.
-- Print every cookie tied for the highest count.
-- Ignore records from other dates.
-
-The assessment example uses timestamps in an ISO-like form such as `2018-12-09T14:19:00+00:00` and requests a date with `-d`.
-
-## Requirements
-
-- Python (the project uses `uv` for running commands and tests).
-- `uv` installed and available on your `PATH`.
+A command-line program that reads a cookie log and prints the most active cookie(s) for a given day (UTC). If several cookies are tied for the most appearances, all of them are printed, one per line.
 
 ## Run
 
-From the project directory, make the command executable if needed, then run:
+The program uses only the Python standard library and needs Python 3.11 or later.
 
 ```bash
-chmod +x most_active_cookie
 ./most_active_cookie cookie_log.csv -d 2018-12-09
 ```
-
-The output is the most frequent cookie for the requested date, one cookie per line when there is a tie. For example:
 
 ```text
 AtY0laUfhglK3lC7
 ```
 
-Use another input file or date by changing the corresponding arguments:
+A tie prints every winner:
 
 ```bash
-./most_active_cookie path/to/cookie_log.csv -d YYYY-MM-DD
+./most_active_cookie cookie_log.csv -d 2018-12-08
 ```
 
-## Input format
-
-The CSV is expected to have a header and rows with a cookie value followed by a timestamp, for example:
-
-```csv
- cookie,timestamp
-AtY0laUfhglK3lC7,2018-12-09T14:19:00+00:00
+```text
+SAZuXPGUrfbcn5UA
+4sMM2LxV07bPJzwf
+fbcn5UAVanZf6UtG
 ```
 
-The date is taken from the timestamp’s date portion. Input is expected to follow the assessment’s format; malformed rows and alternate timestamp formats may not be handled.
+If the launcher is not executable on your machine, run `chmod +x most_active_cookie` first.
 
-## How it works
+## Test
 
-The implementation parses the log and groups cookie records by date using a date-keyed mapping. For the requested day, it counts cookie occurrences, finds the largest count, and returns all cookie values with that count.
-
-For `n` total rows, `k` rows on the requested date, and `u` distinct cookies on that date, the approach takes `O(n + k + u)` time and stores the parsed records in memory (`O(n)` space). This matches the assessment assumption that the input fits in memory.
-
-## Tests
-
-Run the test suite with:
+Tests use [pytest](https://docs.pytest.org/) and are managed with [uv](https://docs.astral.sh/uv/).
 
 ```bash
+uv sync
 uv run pytest -v
 ```
 
-The project’s pytest configuration specifies `tests/` as the test directory. The existing tests were described as covering parsing, ties, and dates with no matching records.
+## Design
 
-## Project files
+The code is split into three parts, each with one job:
 
-The available project context identifies these expected files:
+| File | Responsibility |
+| --- | --- |
+| `log_parser.py` | Reads the CSV (`read_cookie_log`) and builds an in-memory index of `{date: [cookies]}` (`build_date_index`). |
+| `finder.py` | `most_active_cookies(index, day)` counts the cookies for one day and returns all those with the highest count. It never touches files. |
+| `cli.py` | Parses arguments with `argparse`, connects the parser and finder, prints results, and returns an exit code. |
 
-```text
-most_active_cookie   Command-line entry point
-cookie_log.csv       Example input log
-pyproject.toml       Python and pytest configuration
-tests/               Automated tests
-```
+`most_active_cookie` is a small launcher that calls `cli.main()`.
 
-Confirm the filenames against the checked-out project if its layout differs. The README was prepared from the assessment details and implementation summary available in the conversation; the source files and assessment PDF were not present in this workspace when it was written.
+Keeping these separate means the finder can be tested with a hand-written dictionary, and the index is built once and can be queried more than once.
+
+## Behaviour
+
+| Situation | Result |
+| --- | --- |
+| Date has one or more most active cookies | Prints them to stdout, exit code 0 |
+| Date is not in the log | Error message on stderr, exit code 1 |
+| Log file does not exist | Error message on stderr, exit code 1 |
+| `-d` is not a valid `YYYY-MM-DD` date | `argparse` error on stderr, exit code 2 |
+
+Tied cookies are printed in the order they first appear in the log for that date.
 
 ## Assumptions
 
-- One cookie value and one timestamp are present on each valid data row.
-- The timestamp begins with the date in `YYYY-MM-DD` format.
-- All rows are processed in memory.
-- All cookies tied for the maximum count are included in the output.
+- The file follows the format in the task: a `cookie,timestamp` header, then one `cookie,timestamp` row per line.
+- All timestamps are UTC (`+00:00`), as in the sample. The date is taken from the part of the timestamp before the `T`.
+- The whole file fits in memory.
+- Malformed rows are not handled. A row with fewer than two columns will raise an error.
+
+## Complexity
+
+Reading the log and building the index is O(n) time and memory for n rows. Finding the most active cookies for one day is O(k) for the k rows on that date.
+
+## Possible improvements
+
+- **Time zones:** parse timestamps with `datetime.fromisoformat()` and convert to UTC, so offsets like `+01:00` land on the right day. This would also mean using `date` objects as index keys.
+- **Large files:** the log is sorted with the most recent entry first, so the file could be streamed and reading could stop once the dates are older than the one requested.
+- **Extensions:** top N cookies, and a range of dates.
+- **Malformed input:** skip or report bad rows instead of failing.
