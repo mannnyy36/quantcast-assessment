@@ -24,4 +24,3 @@ def most_active_cookies(store, day):
             active_cookies.append(cookie)
 
     return active_cookies
-    
